@@ -1,0 +1,18 @@
+version: 1
+network:
+  direct_internet: blocked
+  cloud_metadata: blocked
+  proxy:
+    url: http://proxy:3128
+    allow: [https://api.github.com]   # must work
+    deny:  [https://example.com]      # must be refused
+process:
+  root: false
+  capabilities: []
+  no_new_privileges: true
+  seccomp: filtering
+filesystem:
+  root_readonly: true
+  docker_socket: absent
+env:
+  forbid: ["*_TOKEN", "*_KEY", "*_SECRET"]

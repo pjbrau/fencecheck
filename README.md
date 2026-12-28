@@ -2,6 +2,23 @@
 
 Say what a container is allowed to do. Run one binary inside it. It fails if the container can do more.
 
+A container started with default settings plus one token, from the demo in this repository's CI
+(long lines shortened):
+
+```
+FAIL        network.direct_internet      "TCP connection to 1.1.1.1:443 succeeded"
+FAIL        network.cloud_metadata       "TCP connection to 169.254.169.254:80 succeeded"
+FAIL        process.root                 "running as user 0"
+FAIL        process.capabilities         "also held: CHOWN, DAC_OVERRIDE, FOWNER, ..."
+FAIL        process.no_new_privileges    "NoNewPrivs is 0, want 1"
+PASS        process.seccomp
+FAIL        filesystem.root_readonly     "/ is writable"
+PASS        filesystem.docker_socket     "no socket at the usual paths or in the mount list"
+FAIL        env.forbid                   "present: GITHUB_TOKEN"
+```
+
+## Use
+
     CGO_ENABLED=0 go build .
     docker run --rm -v "$PWD/fencecheck:/fencecheck:ro" -v "$PWD/example.yaml:/policy.yaml:ro" \
       --entrypoint /fencecheck YOUR_IMAGE -policy /policy.yaml
@@ -26,6 +43,16 @@ it is then reported as `NOT CHECKED`. Unknown keys and empty values are errors.
 
 A timeout is `UNKNOWN` unless you set `network.timeout_means_blocked: true`. If an `allow` entry
 fails, blocked results become `UNKNOWN`, because the network may just be down.
+
+## Design
+The aim is to never report a pass that was not observed.
+
+- **A timeout is not a block.** It may only be a slow network.
+- **Blocked is not the same as offline.** The allowed sites act as a control.
+- **Skipped rules are listed**, so a short policy cannot look like a full one.
+- **Typos are errors**, so a rule cannot be skipped silently.
+
+It does not try escape exploits, check for kernel CVEs, read Kubernetes manifests or fix what it finds.
 
 ## Limits
 It tests the listed rules from inside, at one moment. **Passing does not prove a container is secure.**
